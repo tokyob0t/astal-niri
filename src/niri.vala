@@ -85,7 +85,7 @@ public class Niri : Object {
 
         i.stream_socket = IPC.connect();
         i.stream_socket.event_stream.connect(i.handle_events);
-        i.stream_socket.stream.begin();
+        i.stream_socket.watch.begin();
 
         try {
             i.init();
@@ -101,7 +101,7 @@ public class Niri : Object {
         keyboard_layouts = new Array<string>();
         overview = new Overview();
 
-        var outputs = Json.from_string(msg.send("\"Outputs\""))
+        var outputs = Json.from_string(Message.send("\"Outputs\""))
             .get_object()
             .get_object_member("Ok")
             .get_object_member("Outputs");
@@ -113,7 +113,7 @@ public class Niri : Object {
             _outputs.insert(name, output);
         }
 
-        var workspaces = Json.from_string(msg.send("\"Workspaces\""))
+        var workspaces = Json.from_string(Message.send("\"Workspaces\""))
             .get_object()
             .get_object_member("Ok")
             .get_array_member("Workspaces");
@@ -126,7 +126,7 @@ public class Niri : Object {
                 update_focused_workspace(workspace.id);
         }
 
-        var windows = Json.from_string(msg.send("\"Windows\""))
+        var windows = Json.from_string(Message.send("\"Windows\""))
             .get_object()
             .get_object_member("Ok")
             .get_array_member("Windows");
@@ -139,7 +139,7 @@ public class Niri : Object {
                 update_focused_window(window.id);
         }
 
-        var casts = Json.from_string(msg.send("\"Casts\""))
+        var casts = Json.from_string(Message.send("\"Casts\""))
             .get_object()
             .get_object_member("Ok")
             .get_array_member("Casts");
@@ -167,9 +167,25 @@ public class Niri : Object {
     }
 
     // https://yalter.github.io/niri/niri_ipc/enum.Event.html
-    private async void handle_events(string event_type, Json.Node node) {
+    private async void handle_events(string event_type, Json.Object payload) {
+
+        var node = new Json.Node(Json.NodeType.OBJECT);
+
+        //node.set_object(payload.get_object_member(event_type));
+        var members = payload.get_members();
+
+        if (members.length() == 1) {
+            node.set_object(payload.get_object_member(members.data));
+        } else {
+            node.set_object(payload);
+        }
+
+
+
         event_stream(event_type, Json.to_string(node, false));
-        var payload = node.get_object().get_object_member(event_type);
+
+        //var payload = node.get_object().get_object_member(event_type);
+
         switch (event_type) {
             case "WorkspacesChanged":
                 var workspaces_arr = payload.get_array_member("workspaces");
@@ -201,6 +217,7 @@ public class Niri : Object {
                       workspace.is_active = workspace == activated_workspace;
                     }
                 }
+
                 if (focused) update_focused_workspace(id);
 
                 workspace_activated(id, focused);
@@ -211,6 +228,7 @@ public class Niri : Object {
                 var _active_window_id = payload.get_member("active_window_id");
 
                 var workspace = get_workspace(workspace_id);
+
                 if (workspace == null) {
                     unknown_workspace(workspace_id);
                     return;
@@ -251,7 +269,7 @@ public class Niri : Object {
                     _windows.insert(window_id, window);
                     window_opened(window);
                     notify_property("windows");
-                    get_workspace(window.workspace_id)?.notify_property("windows");
+                    window.workspace?.notify_property("windows");
                 }
 
                 if (window.is_focused) update_focused_window(window.id);
@@ -269,8 +287,7 @@ public class Niri : Object {
                 window_closed(id);
                 window.closed();
                 notify_property("windows");
-                var workspace = get_workspace(window.workspace_id);
-                if (workspace != null) workspace.notify_property("windows");
+                window.workspace?.notify_property("windows");
                 break;
             case "WindowFocusChanged":
                 var _id = payload.get_member("id");
@@ -379,10 +396,10 @@ public class Niri : Object {
         _outputs.remove_all();
         Json.Node node;
         try {
-            node = Json.from_string(yield msg.send_async("\"Outputs\""));
+            node = Json.from_string(yield Message.send_async("\"Outputs\""));
             if(node == null) return;
         } catch (Error err) {
-            critical("msg %s", err.message);
+            critical("Message %s", err.message);
             return;
         }
         var ok = node.get_object().get_object_member("Ok");

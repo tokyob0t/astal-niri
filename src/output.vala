@@ -65,12 +65,12 @@ public class Output : Object {
         else logical = LogicalOutput.from_json(_logical.get_object());
     }
 
-    public bool set_dynamic_cast() {
-        return msg.set_dynamic_cast_monitor(name);
+    public async void set_dynamic_cast() {
+        yield Message.set_dynamic_cast_monitor_async(name);
     }
 
-    public bool focus() {
-       return msg.focus_monitor(name);
+    public async void focus() {
+       yield Message.focus_monitor_async(name);
     }
 }
 }

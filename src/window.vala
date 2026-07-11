@@ -7,7 +7,7 @@ public class Window : Object {
     /** app_id of the window, if available  */
     public string? app_id { get; private set; }
     /** workspace_id of the window, if available  */
-    public uint64 workspace_id {get; private set; }
+    internal uint64 workspace_id; 
     /** if the window is requesting attention */
     public bool is_urgent { get; internal set; }
     /** if this is the current Focused Window */
@@ -44,7 +44,9 @@ public class Window : Object {
 
         int64 new_workspace_id = 0;
         if (!_workspace_id.is_null()) new_workspace_id = _workspace_id.get_int();
+
         layout = WindowLayout.from_json(object.get_object_member("layout"));
+
         if(workspace_id != new_workspace_id) {
             var prev_workspace = workspace;
             workspace_id = new_workspace_id;
@@ -58,29 +60,29 @@ public class Window : Object {
         workspace?.notify_property("windows");
     }
 
-    public bool focus() {
-        return msg.focus_window((int)id);
+    public async void focus() {
+        yield Message.focus_window_async((int)id);
     }
 
-    public bool close() {
-        return msg.close_window((int)id);
+    public async void close() {
+        yield Message.close_window_async((int)id);
     }
 
-    public bool set_dynamic_cast() {
-        return msg.set_dynamic_cast_window((int)id);
+    public async void set_dynamic_cast() {
+        yield Message.set_dynamic_cast_window_async((int)id);
     }
 
-    public bool set_urgency(bool new_urgency) {
-        if (is_urgent == new_urgency) return true;
-        return msg.toggle_window_urgent((int) id);
+    public async void set_urgency(bool new_urgency) {
+        if (is_urgent == new_urgency) return;
+        yield Message.toggle_window_urgent_async((int) id);
     }
 
-    public bool move_to_workspace(int workspace_id, bool? focus = false) {
-        return msg.move_window_to_workspace_by_id((int) id, workspace_id, focus);
+    public async void move_to_workspace(int workspace_id, bool? focus = false) {
+        yield Message.move_window_to_workspace_by_id_async((int) id, workspace_id, focus);
     }
 
-    public bool move_to_monitor(string output) {
-        return msg.move_window_to_monitor((int) id, output);
+    public async void move_to_monitor(string output) {
+        yield Message.move_window_to_monitor_async((int) id, output);
     }
 }
 }

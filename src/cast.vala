@@ -88,8 +88,8 @@ public class Cast : Object {
 
     }
 
-    public bool stop() {
-        return msg.stop_cast((int)stream_id);
+    public async void stop() {
+        yield Message.stop_cast_async((int)stream_id);
     }
 }
 }

@@ -15,7 +15,7 @@ public class Workspace : Object {
     /** if this is the current Focused Workspace */
     public bool is_focused { get; internal set; }
     /** id of the active window on the workspace */
-    public uint64 active_window_id {get; internal set;}
+    internal uint64 active_window_id;
 
     public unowned Window? active_window { get {
         return Niri.get_default().get_window(active_window_id);
@@ -23,9 +23,9 @@ public class Workspace : Object {
 
     public List<weak Window> windows { owned get {
         var list = new List<weak Window>();
-        Niri.get_default().windows.foreach((val) => {
-            if(val.workspace_id == id) {
-                list.append(val);
+        Niri.get_default().windows.foreach((w) => {
+            if(w.workspace == this) {
+                list.append(w);
             }
         });
         list.sort(sort_windows);
@@ -80,14 +80,14 @@ public class Workspace : Object {
         else { output = _output.get_string(); }
     }
 
-    public bool focus() {
-       return msg.focus_workspace_by_id((int) id);
+    public async void focus() {
+       yield Message.focus_workspace_by_id_async((int) id);
     }
-    public bool rename(string name) {
-        return msg.set_workspace_name_by_id((int) id, name);
+    public async void rename(string name) {
+        yield Message.set_workspace_name_by_id_async((int) id, name);
     }
-    public bool move_to_monitor(string output) {
-        return msg.move_workspace_to_monitor_by_id(output, (int) id);
+    public async void move_to_monitor(string output) {
+        yield Message.move_workspace_to_monitor_by_id_async(output, (int) id);
     }
 }
 }

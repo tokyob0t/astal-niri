@@ -1,13 +1,13 @@
 namespace AstalNiri {
 public class Overview : Object {
-    public bool is_open   {get; internal set;}
+    public bool is_open { get; internal set;}
 
     internal Overview.from_json(Json.Object object) {
         sync(object);
     }
 
-    public async bool toggle() {
-        return AstalNiri.msg.toggle_overview();
+    public async void toggle() {
+        yield Message.toggle_overview_async();
     }
 
     internal void sync(Json.Object object) {
